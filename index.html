@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13101d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Road to Black Belt</title>
+<style>
+:root{color-scheme:dark;background:#13101d;color:#f1dfb9;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden}
+#stage{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;place-items:center;overflow:hidden}
+#canvas{display:block;width:100%;height:100%;min-height:0;min-width:0;outline:none;touch-action:none}
+#cover{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 60% 22%,#3d271f,#13101d 65%)}
+#cover[hidden]{display:none}
+main{padding:clamp(15px,4vw,38px);width:min(100%,650px);border:1px solid #8e6850;background:#161220;box-shadow:0 0 0 4px #231927}
+.belts{display:flex;gap:6px;max-width:250px}
+.belts i{flex:1;height:5px;background:#eee6d7}
+.belts i:nth-child(2){background:#74aff2}.belts i:nth-child(3){background:#bb91ef}.belts i:nth-child(4){background:#bc835b}.belts i:nth-child(5){background:#29212e;border-right:8px solid #ad5054}
+h1{margin:.55rem 0;font-size:clamp(30px,7vw,62px);font-style:italic;line-height:.94;text-transform:uppercase;letter-spacing:-.055em}
+p{margin:.55rem 0;line-height:1.45}
+button{appearance:none;background:#f8c26b;color:#19121e;border:1px solid #f8c26b;border-radius:3px;padding:.6rem 1rem;min-height:44px;font-size:16px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.65;cursor:progress}
+progress{width:min(100%,335px);accent-color:#8ad6bf}
+small{display:block;color:#d1bea7;line-height:1.4}
+#tip{color:#a9ebd8}
+#expand{position:absolute;right:8px;top:8px;opacity:.75;background:#191621;color:#ead6b4;border-color:#81674f;font-size:12px;padding:2px 8px;min-height:25px;z-index:2}
+#expand:hover,#expand:focus{opacity:1}
+[hidden]{display:none!important}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="road-to-black-belt-0.41.6.icon.png" />
+<link rel="apple-touch-icon" href="road-to-black-belt-0.41.6.apple-touch-icon.png"/>
+
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas" tabindex="0" aria-label="Road to Black Belt game"></canvas>
+  <button id="expand" type="button" hidden>Full screen</button>
+  <div id="cover"><main>
+    <div class="belts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <h1>Road to Black Belt</h1>
+    <p>The jiu-jitsu career roguelike. Learn your game, climb the belts, then take on Worlds.</p>
+    <p><button id="play" type="button">Play in browser</button></p>
+    <p id="state" role="status" aria-live="polite"></p>
+    <progress id="loading" hidden aria-label="Loading game"></progress>
+    <p id="tip">On a phone, rotate to landscape for bigger controls.</p>
+    <small>iPhone: Open in Safari → Share → Add to Home Screen. Career progress stays in this browser’s storage. Keep using the same browser or Home Screen copy; clearing its website data can erase your save.</small>
+    <noscript><p>JavaScript is required to play.</p></noscript>
+  </main></div>
+</div>
+<script src="road-to-black-belt-0.41.6.js"></script>
+<script>
+(() => {
+  const canvas=document.getElementById("canvas"),stage=document.getElementById("stage"),cover=document.getElementById("cover");
+  const play=document.getElementById("play"),state=document.getElementById("state"),loading=document.getElementById("loading"),expand=document.getElementById("expand");
+  const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"road-to-black-belt-0.41.6","experimentalVK":true,"fileSizes":{"road-to-black-belt-0.41.6.pck":75149812,"road-to-black-belt-0.41.6.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const engine=new Engine(config);
+  const resize=() => {
+    const box=stage.getBoundingClientRect(), ratio=Math.min(1.5,window.devicePixelRatio || 1);
+    const w=Math.max(1,Math.round(box.width*ratio)),h=Math.max(1,Math.round(box.height*ratio));
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+  };
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  if(stage.requestFullscreen && document.fullscreenEnabled){
+    expand.addEventListener("click",async()=>{
+      try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();canvas.focus();}
+      catch{expand.hidden=true;}
+    });
+    document.addEventListener("fullscreenchange",()=>{expand.textContent=document.fullscreenElement?"Exit full screen":"Full screen";resize();});
+  }
+  play.addEventListener("click",() => {
+    const missing=Engine.getMissingFeatures({threads:false});
+    if(missing.length){state.textContent="This browser can’t start the game: "+missing.join(", ")+". Try current Safari or Chrome with graphics acceleration.";return;}
+    play.disabled=true;loading.hidden=false;state.textContent="Loading the game for the first time…";resize();
+    engine.startGame({canvas,canvasResizePolicy:0,focusCanvas:true,onProgress:(loaded,total)=>{
+      if(total>0){loading.max=total;loading.value=loaded;state.textContent="Loading the game… "+Math.min(100,Math.round(loaded/total*100))+"%";}
+      else loading.removeAttribute("value");
+    }}).then(()=>{
+      cover.hidden=true;
+      if(stage.requestFullscreen && document.fullscreenEnabled)expand.hidden=false;
+      resize();canvas.focus();
+    }).catch(()=>{
+      loading.hidden=true;state.textContent="The game couldn’t load. Check your connection, then reload this page.";play.hidden=true;
+    });
+  },{once:false});
+})();
+</script>
+</body>
+</html>
+

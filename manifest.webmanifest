@@ -1,0 +1,25 @@
+{
+  "name": "Road to Black Belt",
+  "short_name": "Black Belt",
+  "description": "A jiu-jitsu career roguelike",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#13101d",
+  "theme_color": "#13101d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "purpose": "any",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "purpose": "any",
+      "sizes": "512x512"
+    }
+  ]
+}
