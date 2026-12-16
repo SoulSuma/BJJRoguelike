@@ -28,7 +28,7 @@ button:disabled{opacity:.65;cursor:progress}
 progress{width:min(100%,335px);accent-color:#8ad6bf}
 small{display:block;color:#d1bea7;line-height:1.4}
 #tip{color:#a9ebd8}
-#expand{position:absolute;right:8px;top:8px;opacity:.75;background:#191621;color:#ead6b4;border-color:#81674f;font-size:12px;padding:2px 8px;min-height:25px;z-index:2}
+#expand{margin-left:8px;background:#191621;color:#ead6b4;border-color:#81674f;font-size:14px}
 #expand:hover,#expand:focus{opacity:1}
 [hidden]{display:none!important}
 </style>
@@ -39,16 +39,16 @@ small{display:block;color:#d1bea7;line-height:1.4}
 <body>
 <div id="stage">
   <canvas id="canvas" tabindex="0" aria-label="Road to Black Belt game"></canvas>
-  <button id="expand" type="button" hidden>Full screen</button>
+
   <div id="cover"><main>
     <div class="belts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h1>Road to Black Belt</h1>
     <p>The jiu-jitsu career roguelike. Learn your game, climb the belts, then take on Worlds.</p>
-    <p><button id="play" type="button">Play in browser</button></p>
+    <p><button id="play" type="button">Play in browser</button><button id="expand" type="button" hidden>Full screen</button></p>
     <p id="state" role="status" aria-live="polite"></p>
     <progress id="loading" hidden aria-label="Loading game"></progress>
     <p id="tip">On a phone, rotate to landscape for bigger controls.</p>
-    <small>iPhone: Open in Safari → Share → Add to Home Screen. Career progress stays in this browser’s storage. Keep using the same browser or Home Screen copy; clearing its website data can erase your save.</small>
+    <small>Play in a current browser with WebGL 2. On iPhone, Add to Home Screen is optional if your browser offers it. Career progress stays in this browser’s storage. Keep using the same browser or Home Screen copy; clearing website data can erase your save.</small>
     <noscript><p>JavaScript is required to play.</p></noscript>
   </main></div>
 </div>
@@ -68,6 +68,7 @@ small{display:block;color:#d1bea7;line-height:1.4}
   new ResizeObserver(resize).observe(stage);
   resize();
   if(stage.requestFullscreen && document.fullscreenEnabled){
+    expand.hidden=false;
     expand.addEventListener("click",async()=>{
       try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();canvas.focus();}
       catch{expand.hidden=true;}
@@ -76,14 +77,14 @@ small{display:block;color:#d1bea7;line-height:1.4}
   }
   play.addEventListener("click",() => {
     const missing=Engine.getMissingFeatures({threads:false});
-    if(missing.length){state.textContent="This browser can’t start the game: "+missing.join(", ")+". Try current Safari or Chrome with graphics acceleration.";return;}
+    if(missing.length){state.textContent="This browser can’t start the game: "+missing.join(", ")+". Try a current browser with WebGL 2 and graphics acceleration.";return;}
     play.disabled=true;loading.hidden=false;state.textContent="Loading the game for the first time…";resize();
     engine.startGame({canvas,canvasResizePolicy:0,focusCanvas:true,onProgress:(loaded,total)=>{
       if(total>0){loading.max=total;loading.value=loaded;state.textContent="Loading the game… "+Math.min(100,Math.round(loaded/total*100))+"%";}
       else loading.removeAttribute("value");
     }}).then(()=>{
       cover.hidden=true;
-      if(stage.requestFullscreen && document.fullscreenEnabled)expand.hidden=false;
+
       resize();canvas.focus();
     }).catch(()=>{
       loading.hidden=true;state.textContent="The game couldn’t load. Check your connection, then reload this page.";play.hidden=true;
