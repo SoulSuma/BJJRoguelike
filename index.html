@@ -13,7 +13,8 @@
 :root{color-scheme:dark;background:#13101d;color:#f1dfb9;font-family:system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden}
-#stage{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;place-items:center;overflow:hidden}
+#stage{position:fixed;top:calc(var(--vy,0px) + env(safe-area-inset-top));left:calc(var(--vx,0px) + env(safe-area-inset-left));width:calc(var(--vw,100vw) - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(var(--vh,100vh) - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:grid;place-items:center;overflow:hidden;background:#13101d}
+#stage:fullscreen{inset:0;width:100%;height:100%}
 #canvas{display:block;width:100%;height:100%;min-height:0;min-width:0;outline:none;touch-action:none}
 #cover{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 60% 22%,#3d271f,#13101d 65%)}
 #cover[hidden]{display:none}
@@ -27,13 +28,14 @@ button{appearance:none;background:#f8c26b;color:#19121e;border:1px solid #f8c26b
 button:disabled{opacity:.65;cursor:progress}
 progress{width:min(100%,335px);accent-color:#8ad6bf}
 small{display:block;color:#d1bea7;line-height:1.4}
+details{margin:.5rem 0;color:#f1dfb9}summary{cursor:pointer;text-decoration:underline}
 #tip{color:#a9ebd8}
 #expand{margin-left:8px;background:#191621;color:#ead6b4;border-color:#81674f;font-size:14px}
 #expand:hover,#expand:focus{opacity:1}
 [hidden]{display:none!important}
 </style>
-<link id="-gd-engine-icon" rel="icon" type="image/png" href="road-to-black-belt-0.41.6.icon.png" />
-<link rel="apple-touch-icon" href="road-to-black-belt-0.41.6.apple-touch-icon.png"/>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="road-to-black-belt-0.41.6-wide1.icon.png" />
+<link rel="apple-touch-icon" href="road-to-black-belt-0.41.6-wide1.apple-touch-icon.png"/>
 
 </head>
 <body>
@@ -48,17 +50,25 @@ small{display:block;color:#d1bea7;line-height:1.4}
     <p id="state" role="status" aria-live="polite">Preparing the game launcher…</p>
     <progress id="loading" hidden aria-label="Loading game"></progress>
     <p id="tip">On a phone, rotate to landscape for bigger controls.</p>
-    <small>Play in a current browser with WebGL 2. On iPhone, Add to Home Screen is optional if your browser offers it. Career progress stays in this browser’s storage. Keep using the same browser or Home Screen copy; clearing website data can erase your save.</small>
+    <details><summary>Hide the browser bars on iPhone</summary><small>Open your browser Share menu and choose Add to Home Screen if offered, then launch that icon. This is optional. You can also play here without installing anything.</small></details><small>Career progress stays in this browser or Home Screen app. Keep using the same one; clearing website data may erase your save.</small>
     <noscript><p>JavaScript is required to play.</p></noscript>
   </main></div>
 </div>
-<script src="road-to-black-belt-0.41.6.js"></script>
+<script src="road-to-black-belt-0.41.6-wide1.js"></script>
 <script>
 (() => {
   const canvas=document.getElementById("canvas"),stage=document.getElementById("stage"),cover=document.getElementById("cover");
   const play=document.getElementById("play"),state=document.getElementById("state"),loading=document.getElementById("loading"),expand=document.getElementById("expand");
-  const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"road-to-black-belt-0.41.6","experimentalVK":true,"fileSizes":{"road-to-black-belt-0.41.6.pck":75149812,"road-to-black-belt-0.41.6.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"road-to-black-belt-0.41.6-wide1","experimentalVK":true,"fileSizes":{"road-to-black-belt-0.41.6-wide1.pck":75151236,"road-to-black-belt-0.41.6-wide1.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
   const engine=new Engine(config);
+  const viewport=window.visualViewport;
+  const fitVisualViewport=() => {
+    if(!viewport)return;
+    for(const [key,value] of Object.entries({vx:viewport.offsetLeft,vy:viewport.offsetTop,vw:viewport.width,vh:viewport.height}))stage.style.setProperty("--"+key,value+"px");
+  };
+  let visionFrame=0;
+  const queueViewport=()=>{cancelAnimationFrame(visionFrame);visionFrame=requestAnimationFrame(fitVisualViewport);};
+  viewport?.addEventListener("resize",queueViewport);viewport?.addEventListener("scroll",queueViewport);window.addEventListener("orientationchange",queueViewport);fitVisualViewport();
   const resize=() => {
     const box=stage.getBoundingClientRect(), ratio=Math.min(1.5,window.devicePixelRatio || 1);
     const w=Math.max(1,Math.round(box.width*ratio)),h=Math.max(1,Math.round(box.height*ratio));
