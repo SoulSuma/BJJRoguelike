@@ -26,6 +26,7 @@ h1{margin:.55rem 0;font-size:clamp(30px,7vw,62px);font-style:italic;line-height:
 p{margin:.55rem 0;line-height:1.45}
 button{appearance:none;background:#f8c26b;color:#19121e;border:1px solid #f8c26b;border-radius:3px;padding:.6rem 1rem;min-height:44px;font-size:16px;font-weight:800;cursor:pointer}
 button:disabled{opacity:.65;cursor:progress}
+button:focus-visible,summary:focus-visible{outline:3px solid #a9ebd8;outline-offset:4px}
 progress{width:min(100%,335px);accent-color:#8ad6bf}
 small{display:block;color:#d1bea7;line-height:1.4}
 details{margin:.5rem 0;color:#f1dfb9}summary{cursor:pointer;text-decoration:underline}
@@ -34,8 +35,8 @@ details{margin:.5rem 0;color:#f1dfb9}summary{cursor:pointer;text-decoration:unde
 #expand:hover,#expand:focus{opacity:1}
 [hidden]{display:none!important}
 </style>
-<link id="-gd-engine-icon" rel="icon" type="image/png" href="road-to-black-belt-0.44.1.icon.png" />
-<link rel="apple-touch-icon" href="road-to-black-belt-0.44.1.apple-touch-icon.png"/>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="road-to-black-belt-0.44.2.icon.png" />
+<link rel="apple-touch-icon" href="road-to-black-belt-0.44.2.apple-touch-icon.png"/>
 
 </head>
 <body>
@@ -49,18 +50,26 @@ details{margin:.5rem 0;color:#f1dfb9}summary{cursor:pointer;text-decoration:unde
     <p><button id="play" type="button" disabled>Play in browser</button><button id="expand" type="button" hidden>Full screen</button></p>
     <p id="state" role="status" aria-live="polite">Preparing the game launcher…</p>
     <progress id="loading" hidden aria-label="Loading game"></progress>
-    <p id="tip">On a phone, rotate to landscape for bigger controls.</p>
+    <p id="tip">On a phone, rotate to landscape for bigger controls. New to the game? Choose Tutorial on the title screen.</p>
     <details><summary>Hide the browser bars on iPhone</summary><small>Open your browser Share menu and choose Add to Home Screen if offered, then launch that icon. This is optional. You can also play here without installing anything.</small></details><small>Career progress stays in this browser or Home Screen app. Keep using the same one; clearing website data may erase your save.</small>
     <noscript><p>JavaScript is required to play.</p></noscript>
   </main></div>
 </div>
-<script src="road-to-black-belt-0.44.1.js"></script>
+<script src="road-to-black-belt-0.44.2.js"></script>
 <script>
 (() => {
   const canvas=document.getElementById("canvas"),stage=document.getElementById("stage"),cover=document.getElementById("cover");
   const play=document.getElementById("play"),state=document.getElementById("state"),loading=document.getElementById("loading"),expand=document.getElementById("expand");
-  const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"road-to-black-belt-0.44.1","experimentalVK":true,"fileSizes":{"road-to-black-belt-0.44.1.pck":83708816,"road-to-black-belt-0.44.1.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-  const engine=new Engine(config);
+  const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"road-to-black-belt-0.44.2","experimentalVK":true,"fileSizes":{"road-to-black-belt-0.44.2.pck":83718856,"road-to-black-belt-0.44.2.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  let restartOnly=false;
+  const offerRestart=(message)=>{
+    restartOnly=true;
+    state.textContent=message;
+    loading.hidden=true;
+    play.disabled=false;
+    play.textContent="Reload game";
+    play.focus({preventScroll:true});
+  };
   const viewport=window.visualViewport;
   const fitVisualViewport=() => {
     if(!viewport)return;
@@ -86,9 +95,12 @@ details{margin:.5rem 0;color:#f1dfb9}summary{cursor:pointer;text-decoration:unde
     document.addEventListener("fullscreenchange",()=>{expand.textContent=document.fullscreenElement?"Exit full screen":"Full screen";resize();});
   }
   play.addEventListener("click",() => {
+    if(restartOnly){window.location.reload();return;}
     const missing=Engine.getMissingFeatures({threads:false});
     if(missing.length){state.textContent="This browser can’t start the game: "+missing.join(", ")+". Try a current browser with WebGL 2 and graphics acceleration.";return;}
-    play.disabled=true;loading.hidden=false;state.textContent="Loading the game for the first time…";resize();
+    play.disabled=true;loading.hidden=false;state.textContent="Loading the game…";resize();
+    let engine;
+    try{engine=new Engine(config);}catch{offerRestart("The game couldn't start. Reload the page to try again.");return;}
     engine.startGame({canvas,canvasResizePolicy:0,focusCanvas:true,onProgress:(loaded,total)=>{
       if(total>0){loading.max=total;loading.value=loaded;state.textContent="Loading the game… "+Math.min(100,Math.round(loaded/total*100))+"%";}
       else loading.removeAttribute("value");
@@ -97,11 +109,15 @@ details{margin:.5rem 0;color:#f1dfb9}summary{cursor:pointer;text-decoration:unde
 
       resize();canvas.focus();
     }).catch(()=>{
-      loading.hidden=true;state.textContent="The game couldn’t load. Check your connection, then reload this page.";play.hidden=true;
+      offerRestart("The game couldn't load. Check your connection, then reload the game.");
     });
   },{once:false});
-  play.disabled=false;
-  state.textContent="";
+  if(typeof Engine!=="function"){
+    offerRestart("The launcher couldn't load. Check your connection, then reload the game.");
+  }else{
+    play.disabled=false;
+    state.textContent="";
+  }
 })();
 </script>
 </body>
